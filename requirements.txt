@@ -1,0 +1,10 @@
+# Simulation and verification
+cocotb>=1.9,<2.0
+pytest>=8.0
+numpy>=1.26
+
+# ML / research track (M0). torch is large: install it when you start M0.
+# torch
+transformers>=4.45
+datasets>=3.0
+matplotlib>=3.8

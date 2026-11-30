@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+sim_build/
+results.xml
+*.vcd
+*.fst
+formal/*/
+!formal/*.sby
+data/
+*.npy
+.ipynb_checkpoints/
+fpga/build/
+.Xil/
+*.jou
+*.log
