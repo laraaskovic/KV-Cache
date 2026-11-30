@@ -28,7 +28,7 @@ def gh(args, payload=None, ok_fail=False):
     if payload is not None:
         cmd += ["--input", "-"]
     r = subprocess.run(cmd, input=json.dumps(payload) if payload is not None else None,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8")
     if r.returncode != 0:
         if ok_fail:
             return None
