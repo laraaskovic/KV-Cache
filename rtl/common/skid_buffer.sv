@@ -66,4 +66,9 @@ module skid_buffer #(
         end
     end
 
+`ifdef FORMAL
+    // Formal properties (formal/skid_buffer.sby). Not seen by simulation or synthesis.
+    `include "skid_buffer_props.svh"
+`endif
+
 endmodule
