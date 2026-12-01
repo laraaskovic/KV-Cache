@@ -1,7 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
-sim_build/
+sim_build*/
 results.xml
 *.vcd
 *.fst
