@@ -1,0 +1,66 @@
+# CI: on every push and pull request, lint the RTL, run every cocotb test, and
+# run every formal proof. Any failure turns the check red.
+#
+# Tool versions match Ubuntu 24.04's packages (Verilator 5.020, Yosys 0.33).
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Verilator
+        run: sudo apt-get update -q && sudo apt-get install -y -q verilator
+      - name: Verilator lint (-Wall, warnings are errors)
+        run: |
+          for f in rtl/common/*.sv; do
+            echo "::group::$f"
+            verilator --lint-only -Wall --top-module "$(basename "$f" .sv)" "$f"
+            echo "::endgroup::"
+          done
+
+  sim:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false            # run every test even if one fails
+      matrix:
+        include:
+          - { dut: skid_buffer, args: "" }
+          - { dut: axis_fifo,   args: "DEPTH=2" }
+          - { dut: axis_fifo,   args: "DEPTH=4" }
+          - { dut: axis_fifo,   args: "DEPTH=16" }
+    name: sim (${{ matrix.dut }} ${{ matrix.args }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Verilator and cocotb
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q verilator
+          pip install "cocotb>=1.9,<2.0" pytest
+      - name: Run cocotb tests
+        working-directory: tb/${{ matrix.dut }}
+        run: |
+          make ${{ matrix.args }} | tee sim.log
+          # cocotb's make exits 0 even when a test fails, so check the summary line too.
+          grep -q "FAIL=0" sim.log
+
+  formal:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Yosys, Z3 and SymbiYosys
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q yosys z3
+          git clone -q --depth 1 --branch yosys-0.33 https://github.com/YosysHQ/sby.git /tmp/sby
+          sudo make -C /tmp/sby install
+      - name: Prove skid_buffer
+        working-directory: formal
+        run: sby -f skid_buffer.sby
